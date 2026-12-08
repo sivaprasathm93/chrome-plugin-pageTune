@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>pageTune</title>
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="../icons/icon-32.png" alt="" width="20" height="20">
+      <span>pageTune</span>
+    </div>
+    <div class="site" id="site" title="Current site">…</div>
+    <button class="btn ghost small" id="safe-btn" type="button" title="Turn every pageTune rule off on every site, in case a page breaks (Alt+Shift+X)">Safe mode</button>
+  </header>
+
+  <main>
+    <!-- Safe mode: every rule is off on every site -->
+    <section class="notice safe" id="safe-banner" role="status" hidden>
+      <p><strong>Safe mode is on.</strong> Every pageTune rule is off on every site. Your rules are kept.</p>
+      <button class="btn primary small" id="safe-off" type="button">Turn rules back on</button>
+    </section>
+
+    <!-- Shown when pageTune cannot touch the current tab -->
+    <section class="notice" id="no-access" hidden>
+      <h2 id="no-access-title">pageTune can't see this page yet</h2>
+      <p id="no-access-text">Click the pageTune icon in the toolbar, or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>, while this page is open.</p>
+    </section>
+
+    <div id="workspace">
+      <!-- 1. Pick -->
+      <section class="card">
+        <div class="card-head">
+          <h2><span class="step">1</span> Pick</h2>
+          <button class="btn ghost small" id="whole-page" type="button">Whole page</button>
+        </div>
+        <button class="btn primary wide" id="pick" type="button">
+          Pick an element
+        </button>
+        <p class="hint">Shift-click picks every similar element, like all feed cards or all ads.</p>
+        <div class="selection" id="selection" hidden>
+          <div class="sel-meta"><span class="tag" id="sel-tag"></span><span id="sel-size"></span><span class="pill" id="sel-count" hidden></span></div>
+          <code class="sel-code" id="sel-code"></code>
+        </div>
+      </section>
+
+      <!-- 2. Say it / presets -->
+      <section class="card">
+        <h2><span class="step">2</span> Change it</h2>
+        <div class="preset-rows" role="group" aria-label="Change the picked element or the page">
+          <div class="preset-row">
+            <button class="chip" type="button" data-preset="hide" aria-describedby="d-hide">Hide</button>
+            <span class="preset-desc" id="d-hide">Removes the picked element.</span>
+          </div>
+          <div class="preset-row">
+            <button class="chip" type="button" data-preset="move" aria-describedby="d-move">Move / resize</button>
+            <span class="preset-desc" id="d-move">Drag or resize the picked element.</span>
+          </div>
+          <div class="preset-row">
+            <button class="chip" type="button" data-preset="ads" aria-describedby="d-ads">Hide ads</button>
+            <span class="preset-desc" id="d-ads">Removes ads, outbound banners and clickbait. Missed one? Pick it and press Hide.</span>
+          </div>
+          <div class="preset-row">
+            <button class="chip" type="button" data-preset="focus" aria-describedby="d-focus">Focus mode</button>
+            <span class="preset-desc" id="d-focus">Keeps only what you picked, or the main column.</span>
+          </div>
+          <div class="preset-row">
+            <button class="chip" type="button" data-preset="reading" aria-describedby="d-reading">Reading mode</button>
+            <span class="preset-desc" id="d-reading">Like Focus, in one narrow column with larger text.</span>
+          </div>
+          <div class="preset-row">
+            <button class="chip" type="button" data-preset="larger" aria-describedby="d-larger">Larger text</button>
+            <span class="preset-desc" id="d-larger">Bigger text in what you picked, or the whole page.</span>
+          </div>
+        </div>
+        <h3 class="presets-label">Themes <span>(one at a time, whole page)</span></h3>
+        <div class="presets" role="group" aria-label="Themes">
+          <button class="chip" type="button" data-preset="dark">Dark mode</button>
+          <button class="chip" type="button" data-preset="sepia">Sepia</button>
+          <button class="chip" type="button" data-preset="grayscale">Grayscale</button>
+        </div>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <!-- 3. Preview -->
+      <section class="card preview" id="preview" hidden>
+        <h2><span class="step">3</span> Preview</h2>
+        <p class="why" id="preview-why"></p>
+        <details>
+          <summary>Show CSS</summary>
+          <pre id="preview-css"></pre>
+        </details>
+        <div class="row">
+          <button class="btn primary" id="keep" type="button">Keep</button>
+          <button class="btn" id="undo" type="button">Undo</button>
+        </div>
+      </section>
+
+      <!-- Recipes -->
+      <section class="card">
+        <div class="card-head">
+          <h2>Recipes for this site</h2>
+          <div class="row tight">
+            <button class="btn ghost small" id="export" type="button">Export</button>
+            <button class="btn ghost small" id="import" type="button">Import</button>
+            <input type="file" id="import-file" accept="application/json,.json" hidden>
+            <button class="btn ghost small danger" id="delete-all" type="button">Delete all</button>
+          </div>
+        </div>
+        <div class="site-switch">
+          <label class="switch">
+            <input type="checkbox" id="site-on" aria-describedby="site-on-label">
+            <span></span>
+          </label>
+          <span id="site-on-label">Rules on for this site</span>
+        </div>
+        <div class="grant" id="grant" hidden>
+          <span>Saved rules re-apply on every visit once you allow it for this site.</span>
+          <button class="btn small" id="grant-btn" type="button">Allow</button>
+        </div>
+        <ul class="rules" id="rules"></ul>
+        <p class="empty" id="rules-empty">No saved rules yet. Pick an element, choose a change, then press Keep.</p>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="panel.js"></script>
+</body>
+</html>

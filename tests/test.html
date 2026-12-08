@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>pageTune unit tests</title>
+  <script src="../reshape/lib/selector.js"></script>
+  <script src="../reshape/lib/hit-test.js"></script>
+</head>
+<body>
+  <!-- Hit-test fixtures (kept at the top so they are on screen) -->
+  <div id="hit" style="position:relative;width:300px;height:60px">
+    <div id="hit-content" style="height:60px;background:#eee">Card text</div>
+    <a id="hit-overlay" href="#" style="position:absolute;inset:0"></a>
+  </div>
+  <div id="pe-parent" style="width:200px;height:50px"><span id="pe-child" style="pointer-events:none;display:inline-block;width:100px;height:40px;background:#fd0">badge</span></div>
+  <button id="icon-btn" style="width:50px;height:50px;padding:0;border:0"><svg id="icon-svg" width="50" height="50"><g><rect id="icon-rect" width="50" height="50"/></g></svg></button>
+  <!-- Fixture page -->
+  <div id="fixture">
+    <header class="site-header css-1x2y3z">Header</header>
+    <div id="main" class="layout_main__a1B2c">
+      <article class="feed-card x1n2onr6"><span class="title">One</span><img alt=""></article>
+      <article class="feed-card x1n2onr6"><span class="title">Two</span></article>
+      <article class="feed-card x1n2onr6"><span class="title">Three</span></article>
+    </div>
+    <aside class="sidebar">Ads</aside>
+    <div class="_3xk9a"><div class="_3xk9a"><button aria-label="Close dialog">x</button></div></div>
+    <ul><li>a</li><li>b</li><li><em>c</em></li></ul>
+    <div data-testid="promo-banner">Promo</div>
+    <div class="md:flex">tw</div>
+  </div>
+  <!-- Hide ads fixtures: data-ad="1" must be hidden, data-keep="1" must stay -->
+  <div id="ads-fixture">
+    <ins class="adsbygoogle" data-ad="1"></ins>
+    <div id="div-gpt-ad-123" data-ad="1"></div>
+    <iframe data-ad="1" src="about:blank#https://ad.doubleclick.net/x"></iframe>
+    <a data-ad="1" href="https://ad.doubleclick.net/clk?u=https://other.example"><img alt=""></a>
+    <a data-ad="1" href="https://shop.example" rel="sponsored nofollow"><img alt="">banner</a>
+    <div id="taboola-below-article" data-ad="1">You won't believe…</div>
+    <div class="OUTBRAIN" data-widget-id="AR_1" data-ad="1"></div>
+    <div class="sidebar ad-container" data-ad="1"></div>
+    <div aria-label="Advertisement" data-ad="1"></div>
+    <p data-keep="1">Read <a href="https://shop.example" rel="sponsored">this shop</a> inline.</p>
+    <div class="load-more" data-keep="1">More</div>
+    <div class="head-container thread-list" data-keep="1">Thread</div>
+    <div class="download-ad-free" data-keep="1">Go</div>
+    <a href="https://other.example" data-keep="1"><img alt=""></a>
+  </div>
+  <pre id="out">running…</pre>
+  <script type="module" src="test.js"></script>
+</body>
+</html>
