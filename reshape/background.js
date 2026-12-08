@@ -9,8 +9,6 @@ const BOOT_SCRIPT_ID = 'reshape-boot';
 const injKey = (tabId) => `inj:${tabId}`;
 const pickKey = (tabId) => `pick:${tabId}`;
 
-// ---------- Toolbar icon and Alt+Shift+R (_execute_action) ----------
-
 chrome.action.onClicked.addListener((tab) => {
   // sidePanel.open must run inside the gesture: no await before it.
   chrome.sidePanel.open({ windowId: tab.windowId }).catch((err) => console.warn('[pageTune] side panel', err));
@@ -18,8 +16,6 @@ chrome.action.onClicked.addListener((tab) => {
   // The click grants activeTab, so tell an already-open panel to look at the tab again.
   notifyPanel({ type: 'reshape:action-clicked', tabId: tab.id });
 });
-
-// ---------- Safe mode, pause, badge ----------
 
 const DEFAULT_TITLE = 'pageTune (Alt+Shift+R)';
 const BADGE_ON = '#7c5cff';
@@ -48,7 +44,6 @@ async function refreshBadge(tabId, host, map) {
   await chrome.action.setTitle({ tabId, title }).catch(() => {});
 }
 
-/** Badge for tabs pageTune has never touched. */
 async function refreshGlobalBadge() {
   const safe = await getSafeMode();
   await chrome.action.setBadgeText({ text: safe ? 'OFF' : '' });
@@ -64,7 +59,6 @@ async function hostOfTab(tabId) {
   }
 }
 
-/** Every tab pageTune has injected into (or synced) in this browser session. */
 async function trackedTabs() {
   const all = await chrome.storage.session.get(null);
   return Object.keys(all)
@@ -96,7 +90,6 @@ async function applySafeMode(on) {
   await refreshGlobalBadge();
 }
 
-/** Pause or resume one site in every tab that shows it. */
 async function applyPaused(host, on) {
   await setPaused(host, on);
   for (const { tabId } of await trackedTabs()) {
@@ -110,8 +103,6 @@ chrome.commands.onCommand.addListener((command) => {
     .then((on) => applySafeMode(!on))
     .catch((err) => console.warn('[pageTune] safe mode', err));
 });
-
-// ---------- Injection bookkeeping ----------
 
 async function getInjected(tabId) {
   const key = injKey(tabId);
@@ -182,8 +173,6 @@ async function syncTab(tabId, host, documentId) {
   return wanted.size;
 }
 
-// ---------- Picker ----------
-
 async function injectPickerLib(tabId) {
   await chrome.scripting.executeScript({
     target: { tabId },
@@ -196,7 +185,6 @@ async function startPicker(tabId) {
   await chrome.scripting.executeScript({ target: { tabId }, func: () => globalThis.__reshape.start() });
 }
 
-/** Returns true if pick mode was on in the tab. */
 async function stopPicker(tabId) {
   const [res] = await chrome.scripting.executeScript({
     target: { tabId },
@@ -214,8 +202,6 @@ async function describe(tabId, selector) {
   });
   return res?.result ?? null;
 }
-
-// ---------- Auto-reapply: a tiny boot script on sites the user granted ----------
 
 async function syncBootScript() {
   const { origins = [] } = await chrome.permissions.getAll();
@@ -247,8 +233,6 @@ chrome.permissions.onRemoved.addListener(() => syncBootScript().catch(console.er
 chrome.tabs.onRemoved.addListener((tabId) => {
   chrome.storage.session.remove([injKey(tabId), pickKey(tabId)]).catch(() => {});
 });
-
-// ---------- Messages ----------
 
 function notifyPanel(msg) {
   chrome.runtime.sendMessage(msg).catch(() => { /* panel not open */ });

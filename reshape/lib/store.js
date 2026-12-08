@@ -57,14 +57,12 @@ export async function deleteRule(host, id) {
   return rules;
 }
 
-/** Remove every saved rule for a site. Returns the rules that were removed. */
 export async function deleteAllRules(host) {
   const rules = await getRules(host);
   if (host) await chrome.storage.local.remove(siteKey(host));
   return rules;
 }
 
-/** Every hostname that has at least one saved rule. */
 export async function listSites() {
   const all = await chrome.storage.local.get(null);
   return Object.keys(all)
@@ -72,7 +70,6 @@ export async function listSites() {
     .map((k) => k.slice(SITE_PREFIX.length));
 }
 
-// ---------- Pause this site / safe mode ----------
 // Both only stop rules from being applied. The rules themselves are kept as they are.
 
 const PAUSE_PREFIX = 'paused:';

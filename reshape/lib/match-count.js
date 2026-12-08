@@ -1,4 +1,4 @@
-// Counts what each rule matches. Used by the service worker (in the page) and by the tests.
+// Counts what each rule matches. Used by the service worker (in the page).
 
 /**
  * How many elements each rule matches on the page right now. Runs in the page:

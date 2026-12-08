@@ -97,17 +97,14 @@
     return siblingsMatching.length > 1 ? `${base}:nth-of-type(${nthOfType(el)})` : base;
   }
 
-  /** Unique, reload-stable selector for one element. */
   function unique(el) {
     if (!(el instanceof Element)) return null;
     if (el === document.documentElement) return 'html';
     if (el === document.body) return 'body';
 
-    // 1-4: the element on its own.
     const own = ownSelector(el);
     if (own && isUnique(own, el)) return own;
 
-    // 5: a short path from the nearest anchored ancestor.
     const steps = [];
     let node = el;
     for (let depth = 0; node && node !== document.body && node !== document.documentElement && depth < 8; depth++) {

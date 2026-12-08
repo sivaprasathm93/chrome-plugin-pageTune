@@ -17,20 +17,17 @@
   </header>
 
   <main>
-    <!-- Safe mode: every rule is off on every site -->
     <section class="notice safe" id="safe-banner" role="status" hidden>
       <p><strong>Safe mode is on.</strong> Every pageTune rule is off on every site. Your rules are kept.</p>
       <button class="btn primary small" id="safe-off" type="button">Turn rules back on</button>
     </section>
 
-    <!-- Shown when pageTune cannot touch the current tab -->
     <section class="notice" id="no-access" hidden>
       <h2 id="no-access-title">pageTune can't see this page yet</h2>
       <p id="no-access-text">Click the pageTune icon in the toolbar, or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>, while this page is open.</p>
     </section>
 
     <div id="workspace">
-      <!-- 1. Pick -->
       <section class="card">
         <div class="card-head">
           <h2><span class="step">1</span> Pick</h2>
@@ -46,7 +43,6 @@
         </div>
       </section>
 
-      <!-- 2. Say it / presets -->
       <section class="card">
         <h2><span class="step">2</span> Change it</h2>
         <div class="preset-rows" role="group" aria-label="Change the picked element or the page">
@@ -84,7 +80,6 @@
         <p class="status" id="status" role="status" aria-live="polite"></p>
       </section>
 
-      <!-- 3. Preview -->
       <section class="card preview" id="preview" hidden>
         <h2><span class="step">3</span> Preview</h2>
         <p class="why" id="preview-why"></p>
@@ -98,7 +93,6 @@
         </div>
       </section>
 
-      <!-- Recipes -->
       <section class="card">
         <div class="card-head">
           <h2>Recipes for this site</h2>
