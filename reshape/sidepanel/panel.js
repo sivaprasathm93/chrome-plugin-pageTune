@@ -31,8 +31,6 @@ function blockedText() {
   return '';
 }
 
-// ---------- Helpers ----------
-
 async function send(type, payload = {}) {
   const res = await chrome.runtime.sendMessage({ type, ...payload });
   if (!res?.ok) {
@@ -61,8 +59,6 @@ function explain(err) {
 function shortSelector(sel, max = 48) {
   return sel.length > max ? sel.slice(0, max - 1) + '…' : sel;
 }
-
-// ---------- Current tab ----------
 
 async function refreshTab() {
   let tab;
@@ -129,8 +125,6 @@ function showNoAccess(kind) {
 async function loadRules() {
   state.rules = state.tab?.host ? await getRules(state.tab.host) : [];
 }
-
-// ---------- Rendering ----------
 
 function render() {
   renderBlocked();
@@ -226,8 +220,6 @@ function renderRules() {
   scheduleCounts();
   updateGrantBanner();
 }
-
-// ---------- Match counts ----------
 
 let countsTimer = null;
 
@@ -348,8 +340,6 @@ function startRename(li, rule, nameEl) {
   input.addEventListener('blur', () => finish(true));
 }
 
-// ---------- Pick ----------
-
 async function startPick() {
   if (!state.tab) return;
   stopArrange();
@@ -430,8 +420,6 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
   // No response: the service worker answers the messages that need one.
 });
 
-// ---------- Preview / Keep / Undo ----------
-
 async function showPreview({ css, why, name, selector, source }) {
   const tabId = state.tab.id;
   await dropPreview();
@@ -442,7 +430,6 @@ async function showPreview({ css, why, name, selector, source }) {
   render();
 }
 
-/** Remove the live preview from the page (if any). */
 async function dropPreview(tabId = state.preview?.tabId) {
   const p = state.preview;
   state.preview = null;
@@ -489,8 +476,6 @@ async function undo() {
   render();
   setStatus('Undone. The page is back to how it was.');
 }
-
-// ---------- Presets ----------
 
 /** Re-check the pick against the live page. Returns false (and clears it) if it is gone. */
 async function selectionStillThere() {
@@ -564,8 +549,6 @@ async function applyPreset(key) {
   }
 }
 
-// ---------- Move / resize ----------
-
 /** Turn on drag mode on the page. Nothing changes until the first drop. */
 async function startArrange(selector) {
   await dropPreview();
@@ -612,8 +595,6 @@ function previewArrange(box) {
     setStatus('Preview is live. Keep drags going, or press Keep to save the position and size.');
   }).catch((err) => setStatus(explain(err), 'error'));
 }
-
-// ---------- Recipes ----------
 
 async function toggleRule(rule, on) {
   await updateRule(state.tab.host, rule.id, { enabled: on });
@@ -711,8 +692,6 @@ async function importRules(file) {
   }
 }
 
-// ---------- Wiring ----------
-
 $('pick').addEventListener('click', startPick);
 $('whole-page').addEventListener('click', pickWholePage);
 for (const btn of document.querySelectorAll('[data-preset]')) {
@@ -747,8 +726,6 @@ $('import-file').addEventListener('change', (e) => {
   e.target.value = '';
   if (file) importRules(file);
 });
-
-// ---------- Safe mode / pause ----------
 
 $('safe-btn').addEventListener('click', () => setSafe(!state.safe));
 $('safe-off').addEventListener('click', () => setSafe(false));

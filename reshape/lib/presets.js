@@ -107,7 +107,6 @@ export const PRESETS = {
     needsSelection: false,
     once: true,
     name: () => 'Sepia',
-    // Warm paper tones, easier on the eyes in the evening. Applies to photos too.
     css: () => 'html { filter: sepia(0.65) saturate(1.1) brightness(0.96); }',
   },
   grayscale: {
@@ -116,7 +115,6 @@ export const PRESETS = {
     needsSelection: false,
     once: true,
     name: () => 'Grayscale',
-    // No colour at all: makes colourful feeds and badges less attention-grabbing.
     css: () => 'html { filter: grayscale(1); }',
   },
   move: {

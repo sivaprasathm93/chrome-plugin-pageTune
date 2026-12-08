@@ -269,16 +269,13 @@ pre {
   white-space: nowrap;
 }
 
-/* Safe mode banner */
 .notice.safe { display: grid; gap: 8px; justify-items: start; border: 1px solid var(--err); }
 .notice.safe[hidden] { display: none; }
 #safe-btn[aria-pressed="true"] { color: var(--err); }
 
-/* Pause this site */
 .site-switch { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; }
 .site-switch.paused #site-on-label { color: var(--muted); }
 
-/* Match counts in the rule list */
 .rule .count {
   flex: none;
   font-size: 11px;

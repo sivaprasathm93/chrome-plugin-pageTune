@@ -234,7 +234,6 @@
     BLOCKED.forEach((t) => addEventListener(t, swallow, true));
   }
 
-  /** Returns true if pick mode was on. */
   function stop() {
     const wasPicking = picking;
     picking = false;
@@ -252,7 +251,6 @@
     return wasPicking;
   }
 
-  /** Briefly outline everything the selector matches, then clean up. */
   function flash(selector) {
     let els = [];
     try { els = [...document.querySelectorAll(selector)].slice(0, 300); } catch { return; }
