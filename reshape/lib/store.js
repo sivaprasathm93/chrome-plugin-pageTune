@@ -30,37 +30,56 @@ async function setRules(host, rules) {
   else await chrome.storage.local.set({ [key]: rules });
 }
 
-export async function addRule(host, rule) {
-  const rules = await getRules(host);
-  rules.push({
-    enabled: true,
-    createdAt: new Date().toISOString(),
-    ...rule,
-    id: rule.id || newId(),
+// Every read-modify-write runs one after another, so two quick actions (a toggle and a
+// delete, say) can't both read the old list and have the second write undo the first.
+let writeQueue = Promise.resolve();
+function serial(fn) {
+  const run = writeQueue.then(fn);
+  writeQueue = run.catch(() => {});
+  return run;
+}
+
+export function addRule(host, rule) {
+  return serial(async () => {
+    const rules = await getRules(host);
+    const id = rule.id || newId();
+    if (rules.some((r) => r.id === id)) return rules; // already saved
+    rules.push({
+      enabled: true,
+      createdAt: new Date().toISOString(),
+      ...rule,
+      id,
+    });
+    await setRules(host, rules);
+    return rules;
   });
-  await setRules(host, rules);
-  return rules;
 }
 
-export async function updateRule(host, id, patch) {
-  const rules = await getRules(host);
-  const rule = rules.find((r) => r.id === id);
-  if (!rule) return null;
-  Object.assign(rule, patch);
-  await setRules(host, rules);
-  return rule;
+export function updateRule(host, id, patch) {
+  return serial(async () => {
+    const rules = await getRules(host);
+    const rule = rules.find((r) => r.id === id);
+    if (!rule) return null;
+    Object.assign(rule, patch);
+    await setRules(host, rules);
+    return rule;
+  });
 }
 
-export async function deleteRule(host, id) {
-  const rules = (await getRules(host)).filter((r) => r.id !== id);
-  await setRules(host, rules);
-  return rules;
+export function deleteRule(host, id) {
+  return serial(async () => {
+    const rules = (await getRules(host)).filter((r) => r.id !== id);
+    await setRules(host, rules);
+    return rules;
+  });
 }
 
-export async function deleteAllRules(host) {
-  const rules = await getRules(host);
-  if (host) await chrome.storage.local.remove(siteKey(host));
-  return rules;
+export function deleteAllRules(host) {
+  return serial(async () => {
+    const rules = await getRules(host);
+    if (host) await chrome.storage.local.remove(siteKey(host));
+    return rules;
+  });
 }
 
 export async function listSites() {
@@ -117,7 +136,11 @@ export async function exportRecipe(host, name) {
  * { ok, css, error }; every rule passes it before it is stored.
  * Returns { host, added, rejected: [{ name, error }] }.
  */
-export async function importRecipe(recipe, fallbackHost, guard) {
+export function importRecipe(recipe, fallbackHost, guard) {
+  return serial(() => importRecipeNow(recipe, fallbackHost, guard));
+}
+
+async function importRecipeNow(recipe, fallbackHost, guard) {
   if (!recipe || typeof recipe !== 'object'
     || (recipe.format !== RECIPE_FORMAT && recipe.format !== LEGACY_RECIPE_FORMAT)) {
     throw new Error('This file is not a pageTune recipe.');

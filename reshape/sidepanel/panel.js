@@ -207,14 +207,26 @@ function renderPreview() {
   $('preview-css').textContent = p.css;
 }
 
-function renderRules() {
+// What the list was last built from. refreshTab() runs on every tab update and window
+// focus change; rebuilding the list then would swap the row under the pointer between
+// mousedown and mouseup, so the click on Delete (or Rename) would be lost.
+let renderedRulesKey = null;
+
+function renderRules({ force = false } = {}) {
   const list = $('rules');
-  list.replaceChildren();
   $('rules-empty').hidden = state.rules.length > 0;
   $('export').disabled = state.rules.length === 0;
   $('delete-all').disabled = state.rules.length === 0;
-  resetDeleteAll();
   renderPresets(); // turning a saved rule on or off changes which presets are already on
+  const key = JSON.stringify(state.rules);
+  const renaming = list.querySelector('input[type="text"]');
+  if (!force && (key === renderedRulesKey || renaming)) {
+    scheduleCounts();
+    return;
+  }
+  renderedRulesKey = key;
+  resetDeleteAll();
+  list.replaceChildren();
   for (const rule of state.rules) list.appendChild(ruleItem(rule));
   showCounts();
   scheduleCounts();
@@ -328,7 +340,7 @@ function startRename(li, rule, nameEl) {
       await updateRule(state.tab.host, rule.id, { name: value });
       await loadRules();
     }
-    renderRules();
+    renderRules({ force: true });
   };
   input.addEventListener('keydown', (e) => {
     // While an IME is composing, Enter confirms a candidate and Escape dismisses the
@@ -441,11 +453,28 @@ async function dropPreview(tabId = state.preview?.tabId) {
   }
 }
 
+// True while a Keep is being saved. Keep awaits the permission prompt, so a second
+// click (or a double-click) used to save the same preview twice.
+let keeping = false;
+
 async function keep(permissionPromise) {
   const p = state.preview;
-  if (!p || !state.tab?.host) return;
+  if (keeping || !p || !state.tab?.host) return;
+  keeping = true;
+  $('keep').disabled = true;
+  try {
+    await saveKept(p, permissionPromise);
+  } finally {
+    keeping = false;
+    $('keep').disabled = false;
+  }
+}
+
+async function saveKept(p, permissionPromise) {
   stopArrange();
   const granted = await permissionPromise;
+  // The preview may have been undone or replaced while the permission prompt was open.
+  if (state.preview !== p) return;
   // Swap the preview for a saved rule with its own id, so the page keeps exactly one copy.
   const ruleId = newId();
   await addRule(state.tab.host, {
@@ -700,6 +729,7 @@ for (const btn of document.querySelectorAll('[data-preset]')) {
 
 // permissions.request must be called synchronously inside the click.
 $('keep').addEventListener('click', () => {
+  if (keeping || !state.preview) return;
   const origin = state.tab?.origin;
   const permission = origin
     ? chrome.permissions.request({ origins: [origin + '/*'] }).catch(() => false)
