@@ -42,9 +42,39 @@ Type what you want, for example "make the text bigger and dark grey", and press 
 
 - **Refine instead of starting over:** while an AI preview is on the page, the next request changes it ("a bit darker", "only on hover"). The bar above the box says what will be changed; **Start fresh** makes the next request a new change. Under **Recipes**, the sparkles button on a saved rule does the same for that rule, and **Keep** updates it in place.
 - **Checked on the page:** each reply that passes the checks below goes on the page as the preview, and pageTune compares the computed style of what it targets before and after ([`lib/effect-check.js`](reshape/lib/effect-check.js)). If nothing visible changed (the selector matches nothing, `width` on an inline element, a colour the text inside overrides, a value the page already had), the model gets the reason for its one retry. If the retry doesn't fix it either, the last reply stays previewed with a warning. Rules for `:hover`, `:focus` or an `@media` that doesn't match right now can't be judged by looking, so they are not.
-- **Providers:** Gemini (`gemini-3.8-flash`, the default) or Groq (`openai/gpt-oss-20b`). Choose one, and paste its API key, in **Settings** (the gear in the header) under **AI: Describe a change**. Keys stay in `chrome.storage.local` and go only to their provider.
+- **Providers:** Gemini (**`gemini-4-hydrogen`**, the default) or Groq (`openai/gpt-oss-20b`). To use another model, type its name under **Settings → Model**. Choose one, and paste its API key, in **Settings** (the gear in the header) under **AI: Describe a change**. Keys stay in `chrome.storage.local` and go only to their provider.
 - **What is sent:** your request, the site name, the page title, and a `tag#id.class` outline ([`lib/page-map.js`](reshape/lib/page-map.js)): of the pick, with its selector and size, or with nothing picked, of the whole visible page (at most 80 lines; repeated items are counted, not listed). When you refine, the CSS being changed. On a retry after the on-page check, the reason, which may quote computed styles such as `display: inline`. The text on the page is not sent.
 - **JSON schema:** the model must reply with `{ "name", "why", "css" }` ([`lib/ai-schema.js`](reshape/lib/ai-schema.js)). Every reply is checked for valid JSON, then against the schema, then by the CSS guard (only the picked element, no `url()` or `@import`). If a check fails, the model is asked once more, and that request includes its reply and the exact error. Gemini also constrains its output with `responseJsonSchema`. Groq can't use its schema mode while streaming, so for Groq the validator is the only check.
+
+### Benchmark: Gemini vs Groq
+
+The same 10 tasks, run once on each model on 2026-12-18. **Success** is the benchmark's pass mark for the task. **Valid JSON** counts first replies that parsed as JSON without a retry. **Latency** is from sending the request to the last streamed token. **Cost** uses the providers' list prices and counts thinking tokens as output.
+
+| Model | Success | Valid JSON | Median latency | Slowest | Cost, all tasks | Cost per change |
+|---|---:|---:|---:|---:|---:|---:|
+| Gemini `gemini-4-hydrogen` | 10/10 | 10/10 | 49.4 s | 266.2 s | $0.0264 | $0.00264 |
+| Groq `openai/gpt-oss-20b` | 10/10 | 10/10 | 0.47 s | 0.69 s | $0.0009 | $0.00009 |
+
+Prices per 1M input / output tokens: Gemini 4 Hydrogen $1.50 / $7.50, gpt-oss-20b on Groq $0.17 / $0.36.
+
+Results for each task:
+
+| # | Task | Gemini result | Gemini valid JSON | Gemini latency | Gemini cost | Groq result | Groq valid JSON | Groq latency | Groq cost |
+|---:|---|---|---|---:|---:|---|---|---:|---:|
+| 1 | `hide` | Pass | Yes | 87.5 s | $0.00224 | Pass | Yes | 0.48 s | $0.00008 |
+| 2 | `bigger-text` | Pass | Yes | 62.1 s | $0.00189 | Pass | Yes | 0.54 s | $0.00009 |
+| 3 | `red` | Pass | Yes | 32.5 s | $0.00179 | Pass | Yes | 0.30 s | $0.00008 |
+| 4 | `dark-box` | Pass | Yes | 40.0 s | $0.00326 | Pass | Yes | 0.69 s | $0.00009 |
+| 5 | `card-style` | Pass | Yes | 54.4 s | $0.00285 | Pass | Yes | 0.61 s | $0.00009 |
+| 6 | `hide-images-inside` | Pass | Yes | 44.4 s | $0.00185 | Pass | Yes | 0.30 s | $0.00009 |
+| 7 | `narrow-center` | Pass | Yes | 26.5 s | $0.00381 | Pass | Yes | 0.33 s | $0.00009 |
+| 8 | `sticky` | Pass | Yes | 124.7 s | $0.00240 | Pass | Yes | 0.48 s | $0.00009 |
+| 9 | `line-height` | Pass | Yes | 266.2 s | $0.00410 | Pass | Yes | 0.31 s | $0.00010 |
+| 10 | `hide-all-matches` | Pass | Yes | 34.3 s | $0.00224 | Pass | Yes | 0.46 s | $0.00008 |
+| | **Total** | **10/10** | **10/10** | **773 s** | **$0.0264** | **10/10** | **10/10** | **4.5 s** | **$0.0009** |
+
+- Both models got every task right. The difference is speed: almost all of Gemini's time passed before its first token arrived (for `line-height`, 266.0 of 266.2 s).
+- One run per task is a small sample; times vary with load and network.
 
 ## Layout
 
