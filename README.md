@@ -46,6 +46,30 @@ Type what you want, for example "make the text bigger and dark grey", and press 
 - **What is sent:** your request, the site name, the page title, and a `tag#id.class` outline ([`lib/page-map.js`](reshape/lib/page-map.js)): of the pick, with its selector and size, or with nothing picked, of the whole visible page (at most 80 lines; repeated items are counted, not listed). When you refine, the CSS being changed. On a retry after the on-page check, the reason, which may quote computed styles such as `display: inline`. The text on the page is not sent.
 - **JSON schema:** the model must reply with `{ "name", "why", "css" }` ([`lib/ai-schema.js`](reshape/lib/ai-schema.js)). Every reply is checked for valid JSON, then against the schema, then by the CSS guard (only the picked element, no `url()` or `@import`). If a check fails, the model is asked once more, and that request includes its reply and the exact error. Gemini also constrains its output with `responseJsonSchema`. Groq can't use its schema mode while streaming, so for Groq the validator is the only check.
 
+### Speed: Gemini vs Groq
+
+Each task was run once per provider on 2026-12-18. Every run passed on the first attempt. Time is from sending the request to the last streamed token.
+
+| Task | Gemini (`gemini-4-hydrogen`) | Groq (`openai/gpt-oss-20b`) | Groq faster by |
+|---|---:|---:|---:|
+| `hide` | 87.5 s | 0.48 s | 181× |
+| `bigger-text` | 62.1 s | 0.54 s | 116× |
+| `red` | 32.5 s | 0.30 s | 110× |
+| `dark-box` | 40.0 s | 0.69 s | 58× |
+| `card-style` | 54.4 s | 0.61 s | 89× |
+| `hide-images-inside` | 44.4 s | 0.30 s | 149× |
+| `narrow-center` | 26.5 s | 0.33 s | 81× |
+| `sticky` | 124.7 s | 0.48 s | 261× |
+| `line-height` | 266.2 s | 0.31 s | 849× |
+| `hide-all-matches` | 34.3 s | 0.46 s | 75× |
+| **Median** | **49.4 s** | **0.47 s** | **106×** |
+| **All 10 tasks** | **773 s** | **4.5 s** | |
+
+- Almost all of Gemini's time passed before its first token arrived (for `line-height`, 266.0 of 266.2 s), so the wait comes before the reply starts, not while it streams.
+- Groq's 10 runs cost $0.00088 in total, about $0.00009 per change. `gemini-4-hydrogen` has no price in [`lib/ai-client.js`](reshape/lib/ai-client.js), so its cost is not shown.
+- Gemini also used more tokens: 6130 in and 2297 out across all tasks, against 3706 in and 706 out for Groq.
+- One run per task is a small sample; times will vary with load and network.
+
 ## Layout
 
 Turn a page into a grid of panels, like a terminal, with no code:
