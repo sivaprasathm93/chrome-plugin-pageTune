@@ -12,7 +12,7 @@
 export const PROVIDERS = {
   gemini: {
     label: 'Gemini',
-    defaultModel: 'gemini-3.8-flash',
+    defaultModel: 'gemini-4-hydrogen',
     keyUrl: 'https://aistudio.google.com/apikey',
   },
   groq: {
@@ -23,9 +23,11 @@ export const PROVIDERS = {
 };
 
 // USD per 1M tokens, from the providers' pricing pages on 17 Dec 2026.
+// Gemini 4 Hydrogen is flat across its whole context window.
 // Gemini 3.8 Flash is on an introductory price until 31 Dec 2026 ($1.50 / $7.50 after).
 // Thinking / reasoning tokens are billed as output.
 export const PRICES = {
+  'gemini-4-hydrogen': { input: 1.50, output: 7.50 },
   'gemini-3.8-flash': { input: 0.75, output: 3.75 },
   'gemini-3.6-flash': { input: 0.75, output: 3.75 },
   'gemini-2.5-flash': { input: 0.30, output: 2.50 },
@@ -92,7 +94,7 @@ const FIXES = {
   API_KEY_SERVICE_BLOCKED: 'The key is restricted to other APIs. Allow "Generative Language API" for it in Google Cloud → Credentials, or make a new key in AI Studio.',
   SERVICE_DISABLED: 'The Generative Language API is off in this key\'s Google Cloud project. Make a key in AI Studio instead, or enable the API in that project.',
   FAILED_PRECONDITION: 'The free tier is not available in your country for this key. Turn on billing for the project in AI Studio.',
-  NOT_FOUND: 'This model name does not exist for your key. Check the model under Settings (e.g. gemini-3.8-flash or gemini-2.5-flash).',
+  NOT_FOUND: 'This model name does not exist for your key. Check the model under Settings (e.g. gemini-4-hydrogen or gemini-3.8-flash).',
   RESOURCE_EXHAUSTED: 'Rate limit or daily quota reached. Wait a minute, or switch to another model under Settings.',
   PAYMENT_REQUIRED: 'The key works, but its project\'s prepaid credits are used up. Add credits in AI Studio → Billing, or make a key in a new project without billing to use the free tier.',
   invalid_api_key: 'The key is wrong. Copy it again from console.groq.com/keys.',
