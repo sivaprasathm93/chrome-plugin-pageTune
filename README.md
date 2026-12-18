@@ -57,21 +57,21 @@ The same 10 tasks, run once on each model on 2026-12-18. **Success** is the benc
 
 Prices per 1M input / output tokens: Gemini 4 Hydrogen $1.50 / $7.50, gpt-oss-20b on Groq $0.17 / $0.36.
 
-Latency per task:
+Results for each task:
 
-| Task | Gemini | Groq | Groq faster by |
-|---|---:|---:|---:|
-| `hide` | 87.5 s | 0.48 s | 181× |
-| `bigger-text` | 62.1 s | 0.54 s | 116× |
-| `red` | 32.5 s | 0.30 s | 110× |
-| `dark-box` | 40.0 s | 0.69 s | 58× |
-| `card-style` | 54.4 s | 0.61 s | 89× |
-| `hide-images-inside` | 44.4 s | 0.30 s | 149× |
-| `narrow-center` | 26.5 s | 0.33 s | 81× |
-| `sticky` | 124.7 s | 0.48 s | 261× |
-| `line-height` | 266.2 s | 0.31 s | 849× |
-| `hide-all-matches` | 34.3 s | 0.46 s | 75× |
-| **All 10 tasks** | **773 s** | **4.5 s** | |
+| # | Task | Gemini result | Gemini valid JSON | Gemini latency | Gemini cost | Groq result | Groq valid JSON | Groq latency | Groq cost |
+|---:|---|---|---|---:|---:|---|---|---:|---:|
+| 1 | `hide` | Pass | Yes | 87.5 s | $0.00224 | Pass | Yes | 0.48 s | $0.00008 |
+| 2 | `bigger-text` | Pass | Yes | 62.1 s | $0.00189 | Pass | Yes | 0.54 s | $0.00009 |
+| 3 | `red` | Pass | Yes | 32.5 s | $0.00179 | Pass | Yes | 0.30 s | $0.00008 |
+| 4 | `dark-box` | Pass | Yes | 40.0 s | $0.00326 | Pass | Yes | 0.69 s | $0.00009 |
+| 5 | `card-style` | Pass | Yes | 54.4 s | $0.00285 | Pass | Yes | 0.61 s | $0.00009 |
+| 6 | `hide-images-inside` | Pass | Yes | 44.4 s | $0.00185 | Pass | Yes | 0.30 s | $0.00009 |
+| 7 | `narrow-center` | Pass | Yes | 26.5 s | $0.00381 | Pass | Yes | 0.33 s | $0.00009 |
+| 8 | `sticky` | Pass | Yes | 124.7 s | $0.00240 | Pass | Yes | 0.48 s | $0.00009 |
+| 9 | `line-height` | Pass | Yes | 266.2 s | $0.00410 | Pass | Yes | 0.31 s | $0.00010 |
+| 10 | `hide-all-matches` | Pass | Yes | 34.3 s | $0.00224 | Pass | Yes | 0.46 s | $0.00008 |
+| | **Total** | **10/10** | **10/10** | **773 s** | **$0.0264** | **10/10** | **10/10** | **4.5 s** | **$0.0009** |
 
 - Both models got every task right. The difference is speed: almost all of Gemini's time passed before its first token arrived (for `line-height`, 266.0 of 266.2 s).
 - One run per task is a small sample; times vary with load and network.
