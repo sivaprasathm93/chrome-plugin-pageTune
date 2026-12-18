@@ -1,9 +1,22 @@
 // pageTune service worker.
 // The only place that puts CSS into a page (insertCSS / removeCSS, origin USER).
 // Holds no state in variables: what is injected where lives in storage.session.
+//
+// Two things keep unchecked CSS out of pages:
+// - Only the extension's own pages can ask for a tab to be touched. Every handler that takes
+//   a tabId from the message is behind fromExtensionPage(); the two that work out their tab
+//   from the sender (boot, picked) accept a content script and use sender.tab, never the
+//   message. Without that, a content script could name any tab it liked.
+// - Everything about to be injected goes through textGuard() first. The full guard
+//   (lib/css-guard.js) needs the CSS parser, which a service worker does not have, so it runs
+//   in the side panel; textGuard() is its regex-only part and catches CSS that never went
+//   through it, such as a rule stored by an older version.
 
 import { getRules, cssForInjection, isPaused, setPaused, getSafeMode, setSafeMode } from './lib/store.js';
+import { textGuard } from './lib/css-guard.js';
 import { countMatchesInPage } from './lib/match-count.js';
+import { pageOutline } from './lib/page-map.js';
+import { effectBefore, effectAfter } from './lib/effect-check.js';
 
 const BOOT_SCRIPT_ID = 'reshape-boot';
 const injKey = (tabId) => `inj:${tabId}`;
@@ -130,10 +143,13 @@ async function removeById(tabId, id, map, documentId) {
   delete map[id];
 }
 
+/** Put CSS into a page. The one call to insertCSS for a single rule; see also syncTab(). */
 async function applyCss(tabId, id, css, documentId, host = null) {
   const reason = await blockedReason(host);
   if (reason === 'safe') throw new Error('SAFE_MODE');
   if (reason === 'paused') throw new Error('PAUSED');
+  const safe = textGuard(css);
+  if (!safe.ok) throw new Error(safe.error);
   const map = await getInjected(tabId);
   await removeById(tabId, id, map, documentId);
   const text = cssForInjection(id, css);
@@ -158,6 +174,12 @@ async function syncTab(tabId, host, documentId) {
   const wanted = new Set();
   for (const rule of rules) {
     if (!rule.enabled || blocked) continue;
+    const safe = textGuard(rule.css);
+    if (!safe.ok) {
+      // One bad stored rule must not stop the rest of the site's rules from going on.
+      console.warn('[pageTune] rule skipped:', rule.id, safe.error);
+      continue;
+    }
     wanted.add(rule.id);
     const text = cssForInjection(rule.id, rule.css);
     if (map[rule.id] === text) continue;
@@ -247,6 +269,27 @@ function friendlyError(err) {
   return msg;
 }
 
+/**
+ * True when the message came from one of the extension's own pages (the side panel).
+ * A content script's sender.url is the page it runs in, never chrome-extension://, and no
+ * site can frame a pageTune page: the manifest declares no web_accessible_resources.
+ * The URL is the whole check on purpose. Whether sender.tab is set for a side panel has
+ * moved around between Chrome versions, so nothing here depends on it.
+ */
+function fromExtensionPage(sender) {
+  return typeof sender?.url === 'string' && sender.url.startsWith(chrome.runtime.getURL(''));
+}
+
+// Handlers listed here take the tab to act on from the message, so only the extension's own
+// pages may call them. The others (boot, picked) work the tab out from the sender instead.
+const PANEL_ONLY = new Set([
+  'reshape:apply', 'reshape:remove', 'reshape:set-safe-mode', 'reshape:set-paused',
+  'reshape:counts', 'reshape:sync-tab', 'reshape:start-picker', 'reshape:stop-picker',
+  'reshape:unmark', 'reshape:arrange', 'reshape:stop-arrange', 'reshape:describe',
+  'reshape:check-tile', 'reshape:outline', 'reshape:effect-before', 'reshape:effect-after',
+  'reshape:main-column',
+]);
+
 const handlers = {
   async 'reshape:apply'({ tabId, id, css, host }) {
     await applyCss(tabId, id, css, undefined, host);
@@ -311,6 +354,52 @@ const handlers = {
   async 'reshape:describe'({ tabId, selector }) {
     return { ok: true, info: await describe(tabId, selector) };
   },
+  // A layout tile must be exactly one element, and must not be inside another tile or hold one.
+  async 'reshape:check-tile'({ tabId, selector, others = [] }) {
+    const [res] = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: (sel, otherSels) => {
+        let els;
+        try { els = document.querySelectorAll(sel); } catch { return { count: 0, nested: null }; }
+        const el = els[0];
+        if (!el) return { count: 0, nested: null };
+        for (const other of otherSels) {
+          let o = null;
+          try { o = document.querySelector(other); } catch { /* skip */ }
+          if (o && (o === el || o.contains(el) || el.contains(o))) return { count: els.length, nested: other };
+        }
+        return { count: els.length, nested: null };
+      },
+      args: [selector, others],
+    });
+    return { ok: true, ...(res?.result || { count: 0, nested: null }) };
+  },
+  // Context for "Describe a change": the page title and a tag.class outline of the pick, or
+  // of the whole visible page when nothing is picked (lib/page-map.js). The outline carries no
+  // text content: only tag names, ids, class names and roles. The page title does go, and so
+  // does the picked selector, which can hold an aria-label or a data-testid the site wrote
+  // (lib/selector.js builds selectors from those), so a little author-written text can travel
+  // with it. Nothing the user typed or the page shows as its content is sent.
+  // lib/selector.js goes in first so the outline can leave hashed class names out.
+  async 'reshape:outline'({ tabId, selector }) {
+    await chrome.scripting.executeScript({ target: { tabId }, files: ['lib/selector.js'] }).catch(() => {});
+    const [res] = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: pageOutline,
+      args: [selector || null],
+    });
+    return { ok: true, ...(res?.result || { title: '', outline: '' }) };
+  },
+  // Did a model's CSS change anything? Snapshot before its preview goes on, compare after
+  // (lib/effect-check.js). The panel puts the preview on in between.
+  async 'reshape:effect-before'({ tabId, css }) {
+    const [res] = await chrome.scripting.executeScript({ target: { tabId }, func: effectBefore, args: [css] });
+    return { ok: true, ...(res?.result || { rules: 0 }) };
+  },
+  async 'reshape:effect-after'({ tabId }) {
+    const [res] = await chrome.scripting.executeScript({ target: { tabId }, func: effectAfter });
+    return { ok: true, report: res?.result ?? null };
+  },
   async 'reshape:main-column'({ tabId }) {
     await injectPickerLib(tabId);
     const [res] = await chrome.scripting.executeScript({
@@ -334,6 +423,10 @@ const handlers = {
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   const handler = handlers[msg?.type];
   if (!handler) return false;
+  if (PANEL_ONLY.has(msg.type) && !fromExtensionPage(sender)) {
+    sendResponse({ ok: false, error: 'That can only be asked for from pageTune itself.' });
+    return true;
+  }
   (async () => {
     try {
       sendResponse(await handler(msg, sender));

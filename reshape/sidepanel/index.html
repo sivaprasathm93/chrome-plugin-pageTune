@@ -7,13 +7,33 @@
   <link rel="stylesheet" href="panel.css">
 </head>
 <body>
+  <!-- Icons: Lucide (ISC licence), inlined so the panel loads nothing from the network. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></symbol>
+  </svg>
+
   <header class="top">
     <div class="brand">
       <img src="../icons/icon-32.png" alt="" width="20" height="20">
       <span>pageTune</span>
     </div>
     <div class="site" id="site" title="Current site">…</div>
-    <button class="btn ghost small" id="safe-btn" type="button" title="Turn every pageTune rule off on every site, in case a page breaks (Alt+Shift+X)">Safe mode</button>
+    <button class="icon-btn" id="safe-btn" type="button" aria-pressed="false" title="Safe mode: turn every pageTune rule off on every site, in case a page breaks (Alt+Shift+X)">
+      <svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>
+      <span class="visually-hidden" id="safe-btn-label">Safe mode</span>
+    </button>
+    <button class="icon-btn" id="settings-btn" type="button" aria-expanded="false" aria-controls="view-settings" title="Settings">
+      <svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg>
+      <span class="visually-hidden">Settings</span>
+    </button>
   </header>
 
   <main>
@@ -22,103 +42,270 @@
       <button class="btn primary small" id="safe-off" type="button">Turn rules back on</button>
     </section>
 
-    <section class="notice" id="no-access" hidden>
-      <h2 id="no-access-title">pageTune can't see this page yet</h2>
-      <p id="no-access-text">Click the pageTune icon in the toolbar, or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>, while this page is open.</p>
-    </section>
-
-    <div id="workspace">
-      <section class="card">
-        <div class="card-head">
-          <h2><span class="step">1</span> Pick</h2>
-          <button class="btn ghost small" id="whole-page" type="button">Whole page</button>
-        </div>
-        <button class="btn primary wide" id="pick" type="button">
-          Pick an element
-        </button>
-        <p class="hint">Shift-click picks every similar element, like all feed cards or all ads.</p>
-        <div class="selection" id="selection" hidden>
-          <div class="sel-meta"><span class="tag" id="sel-tag"></span><span id="sel-size"></span><span class="pill" id="sel-count" hidden></span></div>
-          <code class="sel-code" id="sel-code"></code>
-        </div>
+    <div id="app">
+      <section class="notice" id="no-access" hidden>
+        <h2 id="no-access-title">pageTune can't see this page yet</h2>
+        <p id="no-access-text">Click the pageTune icon in the toolbar, or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>, while this page is open.</p>
       </section>
 
-      <section class="card">
-        <h2><span class="step">2</span> Change it</h2>
-        <div class="preset-rows" role="group" aria-label="Change the picked element or the page">
-          <div class="preset-row">
-            <button class="chip" type="button" data-preset="hide" aria-describedby="d-hide">Hide</button>
-            <span class="preset-desc" id="d-hide">Removes the picked element.</span>
-          </div>
-          <div class="preset-row">
-            <button class="chip" type="button" data-preset="move" aria-describedby="d-move">Move / resize</button>
-            <span class="preset-desc" id="d-move">Drag or resize the picked element.</span>
-          </div>
-          <div class="preset-row">
-            <button class="chip" type="button" data-preset="ads" aria-describedby="d-ads">Hide ads</button>
-            <span class="preset-desc" id="d-ads">Removes ads, outbound banners and clickbait. Missed one? Pick it and press Hide.</span>
-          </div>
-          <div class="preset-row">
-            <button class="chip" type="button" data-preset="focus" aria-describedby="d-focus">Focus mode</button>
-            <span class="preset-desc" id="d-focus">Keeps only what you picked, or the main column.</span>
-          </div>
-          <div class="preset-row">
-            <button class="chip" type="button" data-preset="reading" aria-describedby="d-reading">Reading mode</button>
-            <span class="preset-desc" id="d-reading">Like Focus, in one narrow column with larger text.</span>
-          </div>
-          <div class="preset-row">
-            <button class="chip" type="button" data-preset="larger" aria-describedby="d-larger">Larger text</button>
-            <span class="preset-desc" id="d-larger">Bigger text in what you picked, or the whole page.</span>
-          </div>
-        </div>
-        <h3 class="presets-label">Themes <span>(one at a time, whole page)</span></h3>
-        <div class="presets" role="group" aria-label="Themes">
-          <button class="chip" type="button" data-preset="dark">Dark mode</button>
-          <button class="chip" type="button" data-preset="sepia">Sepia</button>
-          <button class="chip" type="button" data-preset="grayscale">Grayscale</button>
-        </div>
-        <p class="status" id="status" role="status" aria-live="polite"></p>
-      </section>
+      <div id="workspace">
+        <nav class="tabs" role="tablist" aria-label="pageTune">
+          <button class="tab" role="tab" type="button" id="tab-edit" aria-controls="view-edit" data-view="edit">Edit</button>
+          <button class="tab" role="tab" type="button" id="tab-layout" aria-controls="view-layout" data-view="layout">Layout</button>
+          <button class="tab" role="tab" type="button" id="tab-recipes" aria-controls="view-recipes" data-view="recipes">
+            Recipes <span class="badge" id="rules-badge"></span>
+          </button>
+        </nav>
 
-      <section class="card preview" id="preview" hidden>
-        <h2><span class="step">3</span> Preview</h2>
-        <p class="why" id="preview-why"></p>
-        <details>
-          <summary>Show CSS</summary>
-          <pre id="preview-css"></pre>
-        </details>
-        <div class="row">
-          <button class="btn primary" id="keep" type="button">Keep</button>
-          <button class="btn" id="undo" type="button">Undo</button>
-        </div>
-      </section>
-
-      <section class="card">
-        <div class="card-head">
-          <h2>Recipes for this site</h2>
-          <div class="row tight">
-            <button class="btn ghost small" id="export" type="button">Export</button>
-            <button class="btn ghost small" id="import" type="button">Import</button>
-            <input type="file" id="import-file" accept="application/json,.json" hidden>
-            <button class="btn ghost small danger" id="delete-all" type="button">Delete all</button>
+        <!-- The pick: shared by Edit and Layout. -->
+        <section class="target" id="target" aria-labelledby="target-title">
+          <div class="target-head">
+            <h2 class="eyebrow" id="target-title">Target</h2>
+            <button class="btn ghost small" id="whole-page" type="button">Whole page</button>
           </div>
-        </div>
-        <div class="site-switch">
-          <label class="switch">
-            <input type="checkbox" id="site-on" aria-describedby="site-on-label">
-            <span></span>
-          </label>
-          <span id="site-on-label">Rules on for this site</span>
-        </div>
-        <div class="grant" id="grant" hidden>
-          <span>Saved rules re-apply on every visit once you allow it for this site.</span>
-          <button class="btn small" id="grant-btn" type="button">Allow</button>
-        </div>
-        <ul class="rules" id="rules"></ul>
-        <p class="empty" id="rules-empty">No saved rules yet. Pick an element, choose a change, then press Keep.</p>
-      </section>
+          <div class="selection" id="selection" hidden>
+            <div class="sel-main">
+              <div class="sel-meta"><span class="tag" id="sel-tag"></span><span id="sel-size"></span><span class="pill" id="sel-count" hidden></span></div>
+              <code class="sel-code" id="sel-code"></code>
+            </div>
+            <button class="icon-btn small" id="sel-clear" type="button" title="Clear the pick">
+              <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+              <span class="visually-hidden">Clear the pick</span>
+            </button>
+          </div>
+          <p class="sel-empty" id="sel-empty">Nothing picked. Changes you describe apply to the whole page.</p>
+          <button class="btn primary wide" id="pick" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-target"/></svg>
+            <span id="pick-label">Pick an element</span>
+          </button>
+          <p class="hint">Shift-click picks every similar element, like all feed cards or all ads. <kbd>Esc</kbd> cancels.</p>
+        </section>
+
+        <section class="view" id="view-edit" role="tabpanel" aria-labelledby="tab-edit">
+          <section class="card" aria-labelledby="ai-title">
+            <div class="card-head">
+              <h2 id="ai-title">Describe a change</h2>
+              <button class="model-link" id="ai-model" type="button" title="Change the provider, model or key in Settings"></button>
+            </div>
+            <div class="callout" id="ai-nokey" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-key"/></svg>
+              <p id="ai-nokey-text">Add an API key to describe changes in your own words.</p>
+              <button class="btn small" id="ai-nokey-btn" type="button">Add key</button>
+            </div>
+            <form class="ai" id="ai-form">
+              <!-- Shown when the next request changes the live preview or a saved rule, instead of starting over. -->
+              <div class="refine" id="ai-refine" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg>
+                <p id="ai-refine-text"><span id="ai-refine-kind">Changing the preview</span> <strong id="ai-refine-name"></strong></p>
+                <button class="btn ghost small" id="ai-refine-clear" type="button" title="Make the next request a new change instead">Start fresh</button>
+              </div>
+              <label class="visually-hidden" for="ai-request">Describe a change</label>
+              <textarea id="ai-request" rows="2" maxlength="500" aria-describedby="ai-request-hint" placeholder="e.g. make the text bigger and dark grey"></textarea>
+              <div class="row">
+                <button class="btn primary" id="ai-go" type="submit">Generate</button>
+                <button class="btn" id="ai-stop" type="button" hidden>Stop</button>
+                <span class="hint inline" id="ai-request-hint"><kbd>Enter</kbd> to send, <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line</span>
+              </div>
+              <h3 class="eyebrow" id="ai-examples-title">Try <span>click to fill in, then edit or send</span></h3>
+              <div class="presets ai-examples" role="group" aria-labelledby="ai-examples-title">
+                <button class="chip" type="button" data-example="Make the text bigger and dark grey">Bigger, darker text</button>
+                <button class="chip" type="button" data-example="Round the corners and add a soft shadow">Rounded with shadow</button>
+                <button class="chip" type="button" data-example="Keep it stuck to the top while I scroll">Stick to top</button>
+                <button class="chip" type="button" data-example="Add more space between lines and limit the width so it is easier to read">Easier to read</button>
+                <button class="chip" type="button" data-example="Use a serif font like a book">Serif font</button>
+                <button class="chip" type="button" data-example="Underline the links and make them blue">Underlined links</button>
+                <button class="chip" type="button" data-example="Make it half as transparent until I hover over it">Fade until hover</button>
+              </div>
+              <pre class="ai-stream" id="ai-stream" aria-live="polite" hidden></pre>
+              <p class="status" id="ai-status" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+
+          <section class="card" aria-labelledby="quick-title">
+            <h2 id="quick-title">Quick changes</h2>
+            <div class="preset-rows" role="group" aria-labelledby="quick-title">
+              <div class="preset-row">
+                <button class="chip" type="button" data-preset="hide" aria-describedby="d-hide">Hide</button>
+                <span class="preset-desc" id="d-hide">Removes the picked element.</span>
+              </div>
+              <div class="preset-row">
+                <button class="chip" type="button" data-preset="move" aria-describedby="d-move">Move / resize</button>
+                <span class="preset-desc" id="d-move">Drag or resize the picked element.</span>
+              </div>
+              <div class="preset-row">
+                <button class="chip" type="button" data-preset="ads" aria-describedby="d-ads">Hide ads</button>
+                <span class="preset-desc" id="d-ads">Removes ads, outbound banners and clickbait. Missed one? Pick it and press Hide.</span>
+              </div>
+              <div class="preset-row">
+                <button class="chip" type="button" data-preset="focus" aria-describedby="d-focus">Focus mode</button>
+                <span class="preset-desc" id="d-focus">Keeps only what you picked, or the main column.</span>
+              </div>
+              <div class="preset-row">
+                <button class="chip" type="button" data-preset="reading" aria-describedby="d-reading">Reading mode</button>
+                <span class="preset-desc" id="d-reading">Like Focus, in one narrow column with larger text.</span>
+              </div>
+              <div class="preset-row">
+                <button class="chip" type="button" data-preset="larger" aria-describedby="d-larger">Larger text</button>
+                <span class="preset-desc" id="d-larger">Bigger text in what you picked, or the whole page.</span>
+              </div>
+            </div>
+            <h3 class="eyebrow" id="themes-title">Themes <span>one at a time, whole page</span></h3>
+            <div class="presets" role="group" aria-labelledby="themes-title">
+              <button class="chip" type="button" data-preset="dark">Dark mode</button>
+              <button class="chip" type="button" data-preset="sepia">Sepia</button>
+              <button class="chip" type="button" data-preset="grayscale">Grayscale</button>
+            </div>
+          </section>
+        </section>
+
+        <section class="view" id="view-layout" role="tabpanel" aria-labelledby="tab-layout" hidden>
+          <section class="card" id="layout-card" aria-labelledby="layout-title">
+            <div class="card-head">
+              <h2 id="layout-title">Grid layout</h2>
+              <div class="segmented" role="radiogroup" aria-label="Columns" id="layout-columns"></div>
+            </div>
+            <p class="hint first">Turn the page into a grid of panels. Pick an element above, add it as a tile, and drag it where you want it. Add every tile you need, then press Apply.</p>
+            <div class="row wrap">
+              <button class="btn" id="layout-add" type="button">Add pick as tile</button>
+              <label class="inline-field">Rows
+                <select id="layout-rows"></select>
+              </label>
+              <label class="inline-field">Gap
+                <select id="layout-gap"></select>
+              </label>
+            </div>
+            <div class="tray" id="layout-tray" aria-label="Tiles not on the grid yet"></div>
+            <div class="lgrid" id="layout-grid" role="grid" aria-label="Layout grid"></div>
+            <p class="hint">Drag a tile to move it, drag its corner to resize. With the keyboard: arrows move, Shift+arrows resize, Delete takes it off the grid.</p>
+            <div class="row wrap actions-row">
+              <button class="btn primary" id="layout-apply" type="button">Apply</button>
+              <button class="btn" id="layout-discard" type="button">Discard changes</button>
+              <button class="btn ghost danger" id="layout-clear" type="button">Clear tiles</button>
+            </div>
+            <p class="status" id="layout-status" role="status" aria-live="polite"></p>
+          </section>
+        </section>
+
+        <section class="view" id="view-recipes" role="tabpanel" aria-labelledby="tab-recipes" hidden>
+          <section class="card" aria-labelledby="recipes-title">
+            <div class="card-head">
+              <h2 id="recipes-title">Saved for <span id="recipes-host">this site</span></h2>
+            </div>
+            <div class="site-switch">
+              <label class="switch">
+                <input type="checkbox" id="site-on" aria-describedby="site-on-label">
+                <span></span>
+              </label>
+              <span id="site-on-label">Rules on for this site</span>
+            </div>
+            <div class="grant" id="grant" hidden>
+              <span>Saved rules re-apply on every visit once you allow it for this site.</span>
+              <button class="btn small" id="grant-btn" type="button">Allow</button>
+            </div>
+            <ul class="rules" id="rules"></ul>
+            <div class="empty" id="rules-empty">
+              <p>No saved changes for this site yet. Pick an element, choose a change, then press Keep.</p>
+              <button class="btn small" id="rules-empty-btn" type="button">Make a change</button>
+            </div>
+            <div class="row wrap recipe-tools">
+              <button class="btn small" id="export" type="button">Export</button>
+              <button class="btn small" id="import" type="button">Import</button>
+              <input type="file" id="import-file" accept="application/json,.json" hidden>
+              <button class="btn ghost small danger push" id="delete-all" type="button">Delete all</button>
+            </div>
+          </section>
+        </section>
+      </div>
     </div>
+
+    <section class="view settings" id="view-settings" aria-labelledby="settings-title" hidden>
+      <div class="view-head">
+        <button class="icon-btn" id="settings-back" type="button" title="Back">
+          <svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>
+          <span class="visually-hidden">Back</span>
+        </button>
+        <h2 id="settings-title">Settings</h2>
+      </div>
+
+      <section class="card" aria-labelledby="set-ai-title">
+        <h3 id="set-ai-title">AI: Describe a change</h3>
+        <p class="hint first">A model writes the CSS for what you describe. Use your own API key from Gemini or Groq.</p>
+        <div class="form">
+          <div class="field">
+            <label for="ai-provider">Provider</label>
+            <select id="ai-provider">
+              <option value="gemini">Gemini</option>
+              <option value="groq">Groq</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="label-row">
+              <label for="ai-key" id="ai-key-label">API key</label>
+              <span class="key-state" id="ai-key-state"></span>
+            </div>
+            <div class="key-row">
+              <input type="password" id="ai-key" spellcheck="false" autocomplete="off" placeholder="Paste your key" aria-describedby="ai-key-help">
+              <button class="btn" id="ai-key-toggle" type="button" aria-pressed="false" aria-controls="ai-key">Show</button>
+            </div>
+            <p class="hint" id="ai-key-help">Get a key at <a id="ai-key-link" target="_blank" rel="noreferrer"></a>. It stays on this computer and is sent only to its provider. <button class="link danger" id="ai-key-clear" type="button">Remove key</button></p>
+          </div>
+          <div class="field">
+            <label for="ai-model-input">Model</label>
+            <input type="text" id="ai-model-input" spellcheck="false" autocomplete="off" aria-describedby="ai-model-help">
+            <p class="hint" id="ai-model-help">Leave empty to use the default.</p>
+          </div>
+        </div>
+        <p class="status" id="settings-status" role="status" aria-live="polite"></p>
+        <p class="hint">What is sent: what you type, the site name, the page title and the tag and class names around the pick. Never the page text.</p>
+      </section>
+
+      <section class="card" aria-labelledby="set-layout-title">
+        <h3 id="set-layout-title">New layouts</h3>
+        <p class="hint first">The grid a new layout starts with, on any site.</p>
+        <div class="row wrap">
+          <label class="inline-field">Columns
+            <select id="set-columns"></select>
+          </label>
+          <label class="inline-field">Rows
+            <select id="set-rows"></select>
+          </label>
+          <label class="inline-field">Gap
+            <select id="set-gap"></select>
+          </label>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="set-keys-title">
+        <h3 id="set-keys-title">Keyboard shortcuts</h3>
+        <dl class="shortcuts">
+          <dt><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd></dt><dd>Open pageTune on this page</dd>
+          <dt><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd></dt><dd>Safe mode: every rule off, everywhere</dd>
+          <dt><kbd>Esc</kbd></dt><dd>Cancel picking or dragging</dd>
+        </dl>
+        <p class="hint">Change them at <code>chrome://extensions/shortcuts</code>.</p>
+      </section>
+    </section>
   </main>
+
+  <!-- Always in reach, whichever tab is open: what just happened, and the live preview. -->
+  <footer class="dock" id="dock">
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <section class="preview" id="preview" aria-labelledby="preview-title" hidden>
+      <div class="preview-head">
+        <span class="live-dot" aria-hidden="true"></span>
+        <h2 id="preview-title">Preview on the page</h2>
+      </div>
+      <p class="why" id="preview-why"></p>
+      <details>
+        <summary>Show CSS</summary>
+        <pre id="preview-css"></pre>
+      </details>
+      <div class="row">
+        <button class="btn primary grow" id="keep" type="button">Keep</button>
+        <button class="btn grow" id="undo" type="button">Undo</button>
+      </div>
+    </section>
+  </footer>
 
   <script type="module" src="panel.js"></script>
 </body>

@@ -15,7 +15,8 @@
   let current = null;
   let picking = false;
   let flashTimer = 0;
-  let marked = null; // { els, boxes, observer, onMove } for the picked element(s)
+  let flashBoxes = []; // the boxes the running flash() will take away again
+  let marked = null; // { els, boxes, observer, update } for the picked element(s)
   let arranging = null; // drag mode state, see arrange()
 
   const STYLE = `
@@ -247,27 +248,41 @@
     hint = null;
     if (box) box.style.display = 'none';
     if (label) label.style.display = 'none';
+    // Let go of the highlighted element and the ancestors walked into with ArrowUp: they
+    // may be taken off the page while pick mode is off, and nothing here needs them again.
+    base = current = null;
+    trail = [];
+    point = null;
     if (!flashTimer && !marked && !arranging) removeOverlay();
     return wasPicking;
+  }
+
+  /** Take away the boxes of a flash still on screen, and stop its timer. */
+  function clearFlash() {
+    clearTimeout(flashTimer);
+    flashTimer = 0;
+    flashBoxes.forEach((b) => b.remove());
+    flashBoxes = [];
   }
 
   function flash(selector) {
     let els = [];
     try { els = [...document.querySelectorAll(selector)].slice(0, 300); } catch { return; }
     if (!els.length) return;
+    // A second flash within the 1400ms used to cancel the first one's timer and leave its
+    // boxes on the page for good; clear them here instead.
+    clearFlash();
     ensureOverlay();
     const layer = root.querySelector('.layer');
-    const boxes = els.map((el) => {
+    flashBoxes = els.map((el) => {
       const b = document.createElement('div');
       b.className = 'box' + (els.length > 1 ? ' similar' : '');
       layer.appendChild(b);
       place(el, b);
       return b;
     });
-    clearTimeout(flashTimer);
     flashTimer = setTimeout(() => {
-      boxes.forEach((b) => b.remove());
-      flashTimer = 0;
+      clearFlash();
       if (!picking && !marked && !arranging) removeOverlay();
     }, 1400);
   }
@@ -276,6 +291,12 @@
    * Keep an outline on everything the selector matches until unmark() is called
    * (the side panel calls it when a change is applied). Follows scroll, resize and
    * layout changes of the marked elements.
+   *
+   * The mark holds on to its elements, so it is dropped on pagehide: the side panel sends
+   * unmark() when a change is applied, but a panel that is simply closed sends nothing, and
+   * the outline would otherwise hold a few hundred elements and a ResizeObserver for as long
+   * as the page lives. While the tab is in the background nothing can be seen, so scroll and
+   * resize do no work until it comes back.
    */
   function mark(selector) {
     unmark();
@@ -292,7 +313,7 @@
     });
     let queued = false;
     const update = () => {
-      if (queued) return;
+      if (queued || document.visibilityState === 'hidden') return;
       queued = true;
       requestAnimationFrame(() => {
         queued = false;
@@ -307,6 +328,8 @@
     els.forEach((el) => observer.observe(el));
     addEventListener('scroll', update, { capture: true, passive: true });
     addEventListener('resize', update, { passive: true });
+    addEventListener('visibilitychange', update, { passive: true });
+    addEventListener('pagehide', unmark, { passive: true });
     marked = { els, boxes, observer, update };
     update();
   }
@@ -318,6 +341,8 @@
     observer.disconnect();
     removeEventListener('scroll', update, { capture: true });
     removeEventListener('resize', update);
+    removeEventListener('visibilitychange', update);
+    removeEventListener('pagehide', unmark);
     boxes.forEach((b) => b.remove());
     if (!picking && !flashTimer && !arranging) removeOverlay();
   }

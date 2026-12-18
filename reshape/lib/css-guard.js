@@ -1,5 +1,11 @@
 // CSS guard: nothing reaches a page without passing through here.
 //
+// guardCss() is the full guard. It needs the CSS parser (new CSSStyleSheet()), which only
+// exists in a document, so it runs in the side panel, not in the service worker. The worker
+// is the only place that injects, so it runs textGuard() — the regex-only part of the same
+// rules — on everything it is about to inject, as a second line of defence against CSS that
+// never went through guardCss (a rule stored by an older version, say). See background.js.
+//
 // 1. Quick text checks: no @import, no script-ish syntax.
 // 2. Parse with new CSSStyleSheet().replaceSync(): the browser's own parser.
 // 3. Walk the parsed rules: only style rules (optionally inside @media / @supports).
@@ -34,6 +40,42 @@ const VALUE_FORBIDDEN = [
 ];
 
 const FORBIDDEN_PROPS = /^(-moz-binding|behavior)$/i;
+
+// The ways CSS can reach the network or run code. guardCss() blocks these per declaration,
+// where it can tell a value from a selector; textGuard() looks for them anywhere in the text,
+// so it must leave out the checks that are only safe on values. Escapes are one of those:
+// a selector legitimately carries them (CSS.escape on a class name), a value never does.
+const INJECTION_FORBIDDEN = [
+  [/@import/i, '@import is not allowed.'],
+  [/\burl\s*\(/i, 'url() is not allowed: pageTune never loads anything from the network.'],
+  [/image-set\s*\(/i, 'image-set() is not allowed.'],
+  [/cross-fade\s*\(/i, 'cross-fade() is not allowed.'],
+  [/(^|[^-\w])element\s*\(/i, 'element() is not allowed.'],
+  [/javascript\s*:/i, 'JavaScript is not allowed.'],
+  [/expression\s*\(/i, 'expression() is not allowed.'],
+  [/-moz-binding/i, 'The property -moz-binding is not allowed.'],
+  [/<\/?(style|script)/i, 'HTML is not allowed in CSS.'],
+];
+
+/**
+ * The regex-only part of the guard, for contexts with no CSS parser (the service worker).
+ * Never a substitute for guardCss(): it does not scope selectors, drop unknown at-rules or
+ * add !important. It only makes sure nothing that loads or runs anything reaches a page.
+ *
+ * It reads the whole rule as text, with no idea which part is a selector and which a value,
+ * so a selector that contains one of these as a literal string — [data-x="url(a)"] — is
+ * turned away even though it is harmless. That is the price of a check with no parser, and
+ * the panel's guard has already turned away anything genuinely unsafe by this point: a rule
+ * refused here is a curiosity, not a corrupted one.
+ * @returns {{ok: true} | {ok: false, error: string}}
+ */
+export function textGuard(css) {
+  if (typeof css !== 'string') return { ok: false, error: 'There was no CSS to inject.' };
+  for (const [re, error] of INJECTION_FORBIDDEN) {
+    if (re.test(css)) return { ok: false, error };
+  }
+  return { ok: true };
+}
 
 /** Split a selector list on top-level commas (ignores commas inside (), [] and strings). */
 export function splitSelectorList(text) {
@@ -96,13 +138,14 @@ function checkValue(prop, value) {
  * @param {string} css     CSS to check.
  * @param {object} opts
  * @param {string|null} opts.selector  Picked selector every rule must target, or null to allow any selector (imports, presets).
+ * @param {number} [opts.maxLength]    Longest CSS accepted. Layouts pass a larger limit.
  * @returns {{ok: true, css: string, rules: number} | {ok: false, error: string}}
  */
-export function guardCss(css, { selector = null } = {}) {
+export function guardCss(css, { selector = null, maxLength = MAX_LENGTH } = {}) {
   if (typeof css !== 'string') return { ok: false, error: 'There was no CSS in the reply.' };
   const text = css.replace(/\/\*[\s\S]*?\*\//g, '').trim();
   if (!text) return { ok: false, error: 'The CSS is empty.' };
-  if (text.length > MAX_LENGTH) return { ok: false, error: 'The CSS is too long.' };
+  if (text.length > maxLength) return { ok: false, error: 'The CSS is too long.' };
   for (const [re, error] of TEXT_FORBIDDEN) {
     if (re.test(text)) return { ok: false, error };
   }
@@ -148,7 +191,7 @@ export function guardCss(css, { selector = null } = {}) {
         out.push(wrap(rule.cssText));
       } else if (rule instanceof CSSMediaRule) {
         const cond = rule.media.mediaText;
-        if (/[\\(]\s*url|\\/i.test(cond)) throw new Error('That @media condition is not allowed.');
+        if (/url\s*\(|\\/i.test(cond)) throw new Error('That @media condition is not allowed.');
         visit(rule.cssRules, (t) => wrap(`@media ${cond} { ${t} }`));
       } else if (rule instanceof CSSSupportsRule) {
         const cond = rule.conditionText;
