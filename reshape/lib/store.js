@@ -1,5 +1,8 @@
 // Per-site recipes in chrome.storage.local, keyed by hostname.
 // A rule: { id, name, selector, css, why, enabled, source, createdAt }
+// A layout rule also has `layout` (see lib/layout.js); its css is compiled from it.
+
+import { sanitizeGrid, sanitizeLayout, compileLayout, layoutForStorage } from './layout.js';
 
 const SITE_PREFIX = 'site:';
 const RECIPE_FORMAT = 'pagetune-recipe';
@@ -127,17 +130,29 @@ export async function exportRecipe(host, name) {
     name: name || `pageTune recipe for ${host}`,
     host,
     exportedAt: new Date().toISOString(),
-    rules: rules.map(({ name, selector, css, why, enabled }) => ({ name, selector, css, why, enabled })),
+    rules: rules.map(({ name, selector, css, why, enabled, layout }) =>
+      (layout ? { name, selector, css, why, enabled, layout } : { name, selector, css, why, enabled })),
   };
 }
 
 /**
- * Validate a recipe object and add its rules. `guard(css)` must return
+ * Validate a recipe object and add its rules. `guard(css, { layout })` must return
  * { ok, css, error }; every rule passes it before it is stored.
  * Returns { host, added, rejected: [{ name, error }] }.
  */
 export function importRecipe(recipe, fallbackHost, guard) {
   return serial(() => importRecipeNow(recipe, fallbackHost, guard));
+}
+
+/**
+ * Which site a recipe will be imported for. A recipe names its own host, which does not have
+ * to be the site being looked at, so the panel asks before importing one for another site;
+ * it must work the host out exactly the way importRecipe() does.
+ */
+export function recipeHost(recipe, fallbackHost) {
+  return typeof recipe?.host === 'string' && /^[a-z0-9.-]+$/i.test(recipe.host)
+    ? recipe.host.toLowerCase()
+    : fallbackHost;
 }
 
 async function importRecipeNow(recipe, fallbackHost, guard) {
@@ -146,9 +161,7 @@ async function importRecipeNow(recipe, fallbackHost, guard) {
     throw new Error('This file is not a pageTune recipe.');
   }
   if (!Array.isArray(recipe.rules)) throw new Error('The recipe has no rules.');
-  const host = typeof recipe.host === 'string' && /^[a-z0-9.-]+$/i.test(recipe.host)
-    ? recipe.host.toLowerCase()
-    : fallbackHost;
+  const host = recipeHost(recipe, fallbackHost);
   if (!host) throw new Error('The recipe does not say which site it is for.');
 
   const existing = await getRules(host);
@@ -156,7 +169,9 @@ async function importRecipeNow(recipe, fallbackHost, guard) {
   let added = 0;
   for (const raw of recipe.rules.slice(0, 200)) {
     const name = String(raw?.name || 'Imported rule').slice(0, 80);
-    const result = guard(String(raw?.css || ''));
+    // A layout is rebuilt from its tiles, so the stored CSS always matches what the editor shows.
+    const layout = raw?.layout ? sanitizeLayout(raw.layout) : null;
+    const result = guard(layout ? compileLayout(layout) : String(raw?.css || ''), { layout: !!layout });
     if (!result.ok) {
       rejected.push({ name, error: result.error });
       continue;
@@ -168,11 +183,27 @@ async function importRecipeNow(recipe, fallbackHost, guard) {
       css: result.css,
       why: String(raw.why || '').slice(0, 300),
       enabled: raw.enabled !== false,
-      source: 'import',
+      source: layout ? 'layout' : 'import',
       createdAt: new Date().toISOString(),
+      ...(layout ? { layout: layoutForStorage(layout) } : {}),
     });
     added++;
   }
   await setRules(host, existing);
   return { host, added, rejected };
+}
+
+// Layout defaults: the grid a new layout starts with (Settings in the side panel).
+
+export const LAYOUT_SETTINGS_KEY = 'settings:layout';
+
+export async function getLayoutSettings() {
+  const data = await chrome.storage.local.get(LAYOUT_SETTINGS_KEY);
+  return sanitizeGrid(data[LAYOUT_SETTINGS_KEY] || {});
+}
+
+export async function setLayoutSettings(settings) {
+  const clean = sanitizeGrid(settings);
+  await chrome.storage.local.set({ [LAYOUT_SETTINGS_KEY]: clean });
+  return clean;
 }
